@@ -9,6 +9,13 @@ Good tests need two things: test methods that work, and code that a test can
 drive. Code that "can't be tested" can almost always be restructured so that
 most of it can. Fix the code before you give up on the test.
 
+Reach for an exported test helper, a table test, or a golden file when the
+test needs one. Otherwise use the simpler form: a plain test with its want
+written in the test body.
+
+The rules below state methods. Where they leave a name, a file, or a layout
+open, follow the codebase's existing convention.
+
 The `legible-code` skill owns test readability and the assertion style. Read it
 with this skill. This skill says which method to use and how to shape the code
 for it.
@@ -28,7 +35,7 @@ https://www.youtube.com/watch?v=8hQG7QlcLBk.
 
 - Use a table only for a rule with many cases. A test with one case is a
   plain test, not a table with one row.
-- Give each row a `name` field and pass it to `t.Run`. A failure such as
+- Give each row a name and pass it to `t.Run`. A failure such as
   "case 3014 failed" sends the reader to count rows.
 
 ### Keep test data in testdata
@@ -44,10 +51,10 @@ https://www.youtube.com/watch?v=8hQG7QlcLBk.
   under `testdata`.
 - When the expected output is small, write the want in the test, as
   `legible-code` says. Do not move it to a golden file.
-- Add a package-level `-update` flag. With the flag, the test writes the
-  output to the golden file. Without it, the test compares.
+- Add a flag that switches the test to rewrite mode. With the flag, the test
+  writes the output to the golden file. Without it, the test compares.
 - Show a diff on failure, so that the reader sees the changed lines.
-- Review each golden file that `-update` changes before you commit it. The
+- Review each golden file that the flag changes before you commit it. The
   flag writes whatever the code produces, right or wrong.
 
 ```go
@@ -85,7 +92,7 @@ func TestRender(t *testing.T) {
 }
 ```
 
-Run `go test -run TestRender -update` to rewrite the files.
+In this example, `go test -run TestRender -update` rewrites the files.
 
 ### Gate slow tests with a flag
 
@@ -132,32 +139,29 @@ func startServer(t *testing.T, cfg Config) *Server {
 
 - The test spells out every value its check depends on: inputs, amounts,
   and options. One struct literal passed to a setup helper often holds them.
-- The helper does the mechanics, such as creating rows, submitting, or
-  allocating. It never hides a default that the check depends on.
+- A builder helper may take the values that a test depends on, often as one
+  configuration struct.
+- A builder helper may build on another builder.
+- The helper does the mechanics, such as creating records or sending
+  requests. It never hides a default that the check depends on. The test
+  passes every such value, so the reader sees each one in the test.
+- The talk limits helpers to logic that many tests reuse. This skill allows
+  any builder helper, as long as the test passes the values its check needs.
 - A test may call a helper again to change the state it built.
 - The data repeats in each test. The mechanics live in helpers, once.
 
 ```go
-cream := s.makeProduct(product{name: "cream"})
-milk := s.makeProduct(product{name: "milk"})
+alice := makeUser(t, user{name: "Alice"})
 
-s.makeCoProduct(coProduct{
-	submit:   true,
-	alloc:    economic,
-	products: []share{{cream, 500}, {milk, 200}},
+makeOrder(t, order{
+	user:  alice,
+	items: []item{{name: "book", quantity: 2, price: 15}},
 })
-// Check the economic split here.
-
-s.makeCoProduct(coProduct{
-	submit:   true,
-	alloc:    mass,
-	products: []share{{cream, 500}, {milk, 200}},
-})
-// Check the mass split here.
+// Check the order total here.
 ```
 
-A reader sees the shares and the allocation next to each check. No helper
-in another file holds a value that the check needs.
+A reader sees the user, the item, the quantity and the price next to the
+check. No helper in another file holds a value that the check needs.
 
 ### Use a real connection, not a mock
 
@@ -210,8 +214,8 @@ Never mock a command's output in the code under test. Use one of two methods.
    command.
 
 The code under test needs a seam that creates the command, such as a field of
-type `func(name string, args ...string) *exec.Cmd`. Its constructor sets
-`exec.Command`. The test sets `fakeCommand`.
+type `func(name string, args ...string) *exec.Cmd`. Production code sets it
+to `exec.Command`. The test sets a fake, such as `fakeCommand` below.
 
 ```go
 func fakeCommand(name string, args ...string) *exec.Cmd {
@@ -303,8 +307,8 @@ func (c *Client) timeout() time.Duration {
 ### Export test helpers from a library
 
 Export a test helper from a library only when another package's tests need
-it. Put it in a file named `testing.go`. Users then test their code against
-the library without writing fakes. Examples:
+it. Put it where the codebase keeps its exported test helpers. Users then
+test their code against the library without writing fakes. Examples:
 
 - A valid configuration, such as `TestConfig(t)`, that users change for
   their case.
@@ -317,10 +321,10 @@ These helpers are public API. Keep them stable like any other exported name.
 ## Review checklist
 
 1. Does a table hold a rule with many cases, and does each row run under
-   `t.Run` with its `name`?
+   `t.Run` with its name?
 2. Do fixtures and golden files live under `testdata`?
-3. Does a golden file hold only large or binary output, with an `-update`
-   flag and a diff on failure?
+3. Does a golden file hold only large or binary output, with a flag that
+   rewrites it and a diff on failure?
 4. Does each helper only set up, call `t.Helper()`, fail the test itself,
    and clean up with `t.Cleanup`?
 5. Does each test spell out every value its check depends on, with no
