@@ -21,6 +21,7 @@ when a prompt matches, or when I type `/<name>`.
 | `decision-log` | One TSV row per decision (what, why, evidence, result) for long or unattended runs. Adapted from pstack (MIT). |
 | `code-comments` | Which code gets a comment and what it must answer: purpose, when empty, the rule a test file checks, the reason behind a number. Checked as a cold reader. |
 | `legible-code` | Rules for code a second reader follows without the author: tests show the calls, no test-only doors, errors are values, names say the effect, no abbreviations. Defines the terms that reviews use. |
+| `go-testing` | Test methods and testable code in Go: subtests, tables, golden files with `-update`, helpers that fail the test, real connections, helper processes, no global state, small interfaces. From Mitchell Hashimoto's "Advanced Testing with Go". |
 | `website-copy-review` | Review the words on a website: conversion path first, then claims, then copy. |
 | `layered-graph-layout` | Rules for a readable drawing of a directed graph with many nodes per rank. |
 | `implement-issue` | Pick up the next labelled GitHub issue, implement or investigate, open a reviewed PR. |
