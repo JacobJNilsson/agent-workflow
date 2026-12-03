@@ -21,8 +21,8 @@ description: Review a GitHub PR and post findings as pending inline review comme
 - Name the affected functions or values. Shortening a comment must preserve the context the author needs without reading our conversation.
 - Keep a comment at each affected location. Explain a repeated issue once, then reference the first comment by symbol. Name the functions at the later location without repeating the explanation or solution. Keep unrelated findings separate.
 - Follow the `technical-writing` and `unslop` skills. Use active voice and at most 25 words per sentence. No em-dashes, semicolons, lists, bold, or "Label: text" constructions in comments.
-- Mark cleanups as optional, for example "A follow-up is fine if you agree."
-- Start a pure style finding with "nit:" as its own sentence.
+- State the issue and the fix, then stop. Never tell the author whether or when to act. Do not write closers such as "A follow-up is fine if you agree", "if you agree", "feel free to", "happy either way", "up to you", or "could be a follow-up".
+- Start a minor point with "nit:" as its own sentence.
 
 ## Presenting drafts
 
