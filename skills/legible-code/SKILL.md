@@ -37,6 +37,14 @@ The `review-code` skill holds the probe for each kind of lying test.
 
 ## Tests show the calls
 
+- Write the test by hand first. The setup, the call under test, the want
+  and the check all sit in the test body. That version is the baseline.
+- A helper may remove repetition from the baseline only while the test
+  body still shows every value that its checks depend on. A helper may
+  hide a URL, a decode, or setup that no check reads. It may not hide a
+  value that a check compares. It may not hide which object a call acts
+  on. It may not hide the interface that the call goes through, such as
+  the API path or the user.
 - A test body shows the package's public calls. `Write`, `Mark` and
   `Recompute` appear in the test, not inside a helper.
 - A helper sets up, such as `setup(t)` that builds the store, the graph
@@ -54,7 +62,40 @@ The `review-code` skill holds the probe for each kind of lying test.
   sequence. A reader checks that in their head.
 - The want is written out where the test is, with the value of every field
   it compares. A helper that builds the want hides what the test proves,
-  even when it saves lines.
+  even when it saves lines. A helper that edits a want it did not build
+  hides the want too. Write the want out.
+
+Before, a fixture builds the process and the want, and the test edits
+the want. The masses behind the shares, the product that the call changes,
+and the final want are all out of sight:
+
+```text
+process := newCreamProcess()
+want := process.wantEconomic(0.25, 0.75)
+want.method = "physical"
+check(want, process.putPhysical())
+```
+
+After, `putCoProducts` hides only the URL and the decode. The masses sit
+next to the shares they give:
+
+```text
+cream := makeProduct(name: "cream")
+milk := makeProduct(name: "milk")
+
+got := client.putCoProducts(cream.id, method: "physical", outputs: [
+    {product: cream.id, kg: 250},
+    {product: milk.id, kg: 750},
+])
+want := {
+    method: "physical",
+    outputs: [
+        {product: cream.id, name: "cream", kg: 250, share: 0.25},
+        {product: milk.id, name: "milk", kg: 750, share: 0.75},
+    ],
+}
+check(want, got, ignore: "attestationReasons")
+```
 
 ## Tests check with the standard library
 
@@ -113,8 +154,9 @@ if d := cmp.Diff(want, got); d != "" {
   error code, the fields in the response, and how many calls one request
   makes. It does not check again what the domain test checks.
 - Compare only the fields the test is about. Skip the rest with the
-  comparison library's ignore option, such as `cmpopts.IgnoreFields`,
-  not with a helper. A footprint test does not spell out every leg.
+  comparison library's ignore option, such as `cmpopts.IgnoreFields`.
+  Do not hide them in a helper or move them into a shared variable. A
+  footprint test does not spell out every leg.
 - Do not test what the type rules out. A struct with no field for a
   nested value needs no test that nothing nests.
 - Put a rule with many cases in a table. Each row states its input and
