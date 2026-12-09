@@ -1,6 +1,6 @@
 ---
 name: commit-gate
-description: Sets up a tracked git pre-commit hook that blocks a commit when lint, build, or tests fail, installed with one make target. TRIGGER when asked to add a pre-commit hook, a commit gate, git hooks, or to block commits that fail tests or lint. Covers Go and Node repos, and the pre-push tier for slow suites.
+description: Sets up a tracked git pre-commit hook that blocks a commit when lint, build, or tests fail, installed with one make target. TRIGGER when asked to add a pre-commit hook, a commit gate, git hooks, or to block commits that fail tests or lint. Covers repos with make targets, and the pre-push tier for slow suites.
 ---
 
 # Commit gate
@@ -28,10 +28,9 @@ command installs it, and it runs the same targets as CI.
    the same targets. Then the hook and CI cannot drift.
 
 4. **Verify, do not mutate.** The hook runs after the files are staged. A
-   step that rewrites files (`go mod tidy`, a formatter with `-w`) commits
-   the stale staged version. Use the check forms: `go mod tidy -diff`,
-   `gofumpt -l`, `prettier --check`. Tell the user to run the fix target
-   by hand.
+   step that rewrites files, such as a formatter in write mode, commits
+   the stale staged version. Use the check form of each tool, such as a
+   formatter's list mode. Tell the user to run the fix target by hand.
 
 5. **Skip fast, never silently.** When no staged file can affect the
    checks (docs only), exit early, but print what was staged and which
@@ -39,8 +38,9 @@ command installs it, and it runs the same targets as CI.
    gate.
 
 6. **Escalate on gate and toolchain changes.** A staged `Makefile`,
-   `go.mod`, lint config, or `.githooks/` file changes what every check
-   means. Run the full gate for those, whatever else is staged.
+   dependency manifest, lint config, or `.githooks/` file changes what
+   every check means. Run the full gate for those, whatever else is
+   staged.
 
 7. **Keep the bar, shrink the blast radius.** When the full suite is too
    slow for a commit loop, the pre-commit tier checks only the packages
@@ -76,7 +76,7 @@ cd "$(git rev-parse --show-toplevel)"
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_OBJECT_DIRECTORY GIT_PREFIX
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
-if ! printf '%s\n' "$staged" | grep -qE '\.go$|^go\.(mod|sum)$|^Makefile$|^\.golangci\.ya?ml$|^\.githooks/'; then
+if ! printf '%s\n' "$staged" | grep -qE '<source and build file pattern>'; then
 	echo "pre-commit: no staged file affects the gate, skipping. Staged:"
 	printf '  %s\n' $staged
 	exit 0
@@ -85,6 +85,9 @@ fi
 echo "pre-commit: make check"
 make check
 ```
+
+In the pattern, list the source file extensions, the dependency
+manifests, `Makefile`, the lint config, and `.githooks/`.
 
 `Makefile`:
 
@@ -97,29 +100,23 @@ setup:
 check: lint build test
 
 lint:
-	golangci-lint run ./...
+	<lint command>
 
 build:
-	go build ./...
+	<build command>
 
 test:
-	go test ./...
+	<test command>
 ```
+
+Copy each command from the CI config.
 
 Make the hook executable: `chmod +x .githooks/pre-commit`. Git ignores a
 hook without the execute bit and says nothing.
 
-## Per language
-
-- **Go:** `lint` runs golangci-lint, or the repo's custom build of it.
-  `check` includes `go mod tidy -diff` and `go vet ./...` when CI runs
-  them. The file pattern in the template covers Go.
-- **Node:** `check` runs `npm run typecheck`, `npm run lint`, and
-  `npx vitest run` (or the repo's test runner, in non-watch mode). The
-  file pattern is `\.(ts|tsx|js|jsx|json)$|^package(-lock)?\.json$`.
-  Use `--max-warnings 0` on eslint so a warning also blocks.
-- **Mixed repos:** one hook, one pattern per language, one `check` target
-  per language, and the hook runs the targets whose pattern matched.
+In a repo with several languages, use one hook, one file pattern per
+language and one `check` target per language. The hook runs the targets
+whose pattern matched.
 
 ## Steps
 
