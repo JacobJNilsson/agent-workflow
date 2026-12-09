@@ -76,17 +76,14 @@ the same. If the test still passes, it is tautological.
 Example: a function builds a prompt from a template file. The test reads the
 same file and checks that the prompt contains each phrase of the file.
 
-```go
-func BuildPrompt() string { return readTemplate("main.md") }
+```text
+function buildPrompt():
+    return readTemplate("main.md")
 
-func TestBuildPromptHasRules(t *testing.T) {
-	got := BuildPrompt()
-	for _, phrase := range strings.Split(readTemplate("main.md"), "\n") {
-		if !strings.Contains(got, phrase) {
-			t.Errorf("prompt lacks %q", phrase)
-		}
-	}
-}
+test "the prompt has the rules":
+    got := buildPrompt()
+    for phrase in lines(readTemplate("main.md")):
+        check(got.contains(phrase))
 ```
 
 The want comes from the template, and the code returns the template. If
@@ -109,26 +106,19 @@ Example: this test comes from a rejected first version of a change. It walks
 every field of `Task` with reflection to prove that an edit keeps the task's
 state.
 
-```go
-func TestEditKeepsState(t *testing.T) {
-	before := Task{Name: "a", State: Running}
-	after := Edit(before, "b")
-	v := reflect.ValueOf(after)
-	for i := 0; i < v.NumField(); i++ {
-		name := v.Type().Field(i).Name
-		if name != "Name" && !reflect.DeepEqual(
-			v.Field(i).Interface(),
-			reflect.ValueOf(before).Field(i).Interface()) {
-			t.Errorf("field %s changed", name)
-		}
-	}
-}
+```text
+test "an edit keeps the state":
+    before := Task{name: "a", state: running}
+    after := edit(before, "b")
+    for field in reflect.fields(Task):
+        if field != "name":
+            check(reflect.get(after, field) == reflect.get(before, field))
 ```
 
 The test reads the layout of the type, not the result of the edit. A new
 private field or a renamed one breaks it, and no caller sees a change. The
 fix compares whole values:
-`want := Task{Name: "b", State: Running}` and `if after != want`.
+`want := Task{name: "b", state: running}` and `check(after == want)`.
 
 Fix: assert on what the public call returns, stores, or sends. A call to a
 fake counts as a result only when the call is the effect, such as a request
@@ -146,11 +136,10 @@ nobody can name it, the fake is a guess.
 Example: a tool reads a verdict that an agent reports through a command. The
 test drives a fake agent.
 
-```go
-func fakeAgent(t *testing.T, bin string) {
-	// Calls the tool with plain arguments, outside any sandbox.
-	exec.Command(bin, "report", "done", "looks good").Run()
-}
+```text
+function fakeAgent(bin):
+    # Calls the tool with plain arguments, outside any sandbox.
+    run(bin, "report", "done", "looks good")
 ```
 
 The real agent runs inside a sandbox. It sent its verdict through a
@@ -193,9 +182,9 @@ outside the tests. Put the list in the report as a table:
 
 | Added | Where | Callers outside the package | Cut |
 | --- | --- | --- | --- |
-| `func ParseRow` | `ingest/row.go:14` | 0 | unexport |
+| `function parseRow` | `ingest/row:14` | 0 | unexport |
 | package `ingest/rowutil` | `ingest/rowutil/` | 1, `ingest` | fold into `ingest` |
-| option `WithRetries` | `client/client.go:40` | 2, both pass 3 | delete, use 3 |
+| option `WithRetries` | `client/client:40` | 2, both pass 3 | delete, use 3 |
 
 If a row has no cut, say why the item stays. Leave no row out. A table with
 fewer rows than the diff adds is a review that did not look.

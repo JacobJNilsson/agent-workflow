@@ -84,15 +84,15 @@ works for any language:
 
 ```
 package billing (existing)
-  + Invoice(ctx, orderID) (Invoice, error)   builds an invoice from a paid order
-  ~ Total(lines) Money                       now includes VAT
+  + Invoice(orderID) -> Invoice, fails with NotPaid   builds an invoice from a paid order
+  ~ Total(lines) -> Money                             now includes VAT
 package vatrate (new): looks up the VAT rate for a country on a date
-  + Rate(country, date) (Rate, error)        fails with ErrUnknownCountry
+  + Rate(country, date) -> Rate, fails with UnknownCountry
 calls: api.Pay -> billing.Invoice -> vatrate.Rate
 
 tests
   billing.Invoice: a paid order with two lines gives an invoice with VAT on each line
-  billing.Invoice: an unpaid order fails with ErrNotPaid
+  billing.Invoice: an unpaid order fails with NotPaid
   vatrate.Rate: a date before a rate change gives the old rate
 ```
 
