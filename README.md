@@ -170,3 +170,7 @@ It calls `claude -p` with the fast model from `config/models.env`. The repo's li
    the workspace `AGENTS.md`.
 6. Start a session in the workspace root and run `/way-of-working` on the
    next task.
+
+## License
+
+MIT. See LICENSE. Some skills adapt work by others, listed in THIRD-PARTY-NOTICES.md.
